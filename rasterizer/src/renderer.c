@@ -3,14 +3,19 @@
 #include "math.h"
 #include "stdbool.h"
 
+// Edge function for a set of clockwise vertices returning positive if on the right side of plane
+static float edge_function_2(vec2 a, vec2 b, vec2 c) {
+    return (c.e[0] - a.e[0]) * (b.e[1] - a.e[1]) - (c.e[1] - a.e[1]) * (b.e[0] - a.e[0]);
+}
+
 bool cull_vertices(const vertex* v1, const vertex* v2, const vertex* v3) {
 
     vec4 edge1 = vec4_sub(v1->pos, v3->pos);
     vec4 edge2 = vec4_sub(v2->pos, v1->pos);
 
-    float cross_magnitude = vec3_magnitude(vec3_cross(vec3_convert_vec4(edge1), vec3_convert_vec4(edge2)));
-
-    return cross_magnitude < 0.0f ? true : false;
+    float edge_func = edge_function_2(vec2_convert_vec4(v1->pos), vec2_convert_vec4(v2->pos), vec2_convert_vec4(v3->pos));
+    // Y is flipped in ndc so edge function sign will flip as well
+    return edge_func >= 0.0f;
 }
 void process_source_triangle(const context *ctx, vertex v1, vertex v2, vertex v3) {
 
@@ -62,10 +67,7 @@ static vec4 ndc_to_screen(vec4 ndc, int screen_w, int screen_h) {
     return out;
 }
 
-// Edge function for a set of clockwise vertices returning positive if on the right side of plane
-static float edge_function(vec2 a, vec2 b, vec2 c) {
-    return (c.e[0] - a.e[0]) * (b.e[1] - a.e[1]) - (c.e[1] - a.e[1]) * (b.e[0] - a.e[0]);
-}
+
 
 // Compute perspective correct barycentric coordinates
 /* 'area_x' corresponds to the area of the triangle opposite to the vertex specified by x
@@ -73,7 +75,7 @@ static float edge_function(vec2 a, vec2 b, vec2 c) {
  */
 static vec3 compute_barycentric(vec4 v1, float area_1, vec4 v2, float area_2, vec4 v3, float area_3) {
 
-    // Find areas in camera/eye space
+    // Find areas in camera/eye space as it's linear
     float area_1_eye = v2.e[3] * v3.e[3] * area_1;
     float area_2_eye = v3.e[3] * v1.e[3] * area_2;
     float area_3_eye = v1.e[3] * v2.e[3] * area_3;
@@ -87,36 +89,49 @@ static vec3 compute_barycentric(vec4 v1, float area_1, vec4 v2, float area_2, ve
     return b_out;
 }
 
-static vertex get_bary_interpolated_vertex(vertex v1, vertex v2, vertex v3, vec3 b) {
+static vec3 compute_barycentric_raw(vec4 v1, float area_1, vec4 v2, float area_2,  vec4 v3, float area_3) {
+
+    float total_area = area_1 + area_2 + area_3;
+
+    vec3 b_out;
+    b_out.e[0] = area_1 / total_area;
+    b_out.e[1] = area_2 / total_area;
+    b_out.e[2] = area_3 / total_area;
+
+    return b_out;
+
+}
+
+static vertex get_bary_interpolated_vertex(vertex v1, vertex v2, vertex v3, vec3 b_perspective_correct, vec3 b_raw) {
 
     vertex out;
 
-    out.pos = vec4_add(vec4_add(vec4_scale(v1.pos, b.e[0]),
-                                vec4_scale(v2.pos, b.e[1])),
-                                vec4_scale(v3.pos, b.e[2]));
+    out.pos.e[0] = v1.pos.e[0] * b_perspective_correct.e[0] + v2.pos.e[0] * b_perspective_correct.e[1] + v3.pos.e[0] * b_perspective_correct.e[2];
+    out.pos.e[1] = v1.pos.e[1] * b_perspective_correct.e[0] + v2.pos.e[1] * b_perspective_correct.e[1] + v3.pos.e[1] * b_perspective_correct.e[2];
+    out.pos.e[2] = v1.pos.e[2] * b_raw.e[0] + v2.pos.e[2] * b_raw.e[1] + v3.pos.e[2] * b_raw.e[2];
+    out.pos.e[3] = v1.pos.e[3] * b_perspective_correct.e[0] + v2.pos.e[3] * b_perspective_correct.e[1] + v3.pos.e[3] * b_perspective_correct.e[2];
 
-    out.normal = vec3_add(vec3_add(vec3_scale(v1.normal, b.e[0]),
-                                   vec3_scale(v2.normal, b.e[1])),
-                                   vec3_scale(v3.normal, b.e[2]));
+    out.normal = vec3_add(vec3_add(vec3_scale(v1.normal, b_perspective_correct.e[0]),
+                                   vec3_scale(v2.normal, b_perspective_correct.e[1])),
+                                   vec3_scale(v3.normal, b_perspective_correct.e[2]));
 
-    out.uv_0 = vec2_add(vec2_add(vec2_scale(v1.uv_0, b.e[0]),
-                                 vec2_scale(v2.uv_0, b.e[1])),
-                                 vec2_scale(v3.uv_0, b.e[2]));
+    out.uv_0 = vec2_add(vec2_add(vec2_scale(v1.uv_0, b_perspective_correct.e[0]),
+                                 vec2_scale(v2.uv_0, b_perspective_correct.e[1])),
+                                 vec2_scale(v3.uv_0, b_perspective_correct.e[2]));
 
-    out.uv_1 = vec2_add(vec2_add(vec2_scale(v1.uv_1, b.e[0]),
-                                 vec2_scale(v2.uv_1, b.e[1])),
-                                 vec2_scale(v3.uv_1, b.e[2]));
+    out.uv_1 = vec2_add(vec2_add(vec2_scale(v1.uv_1, b_perspective_correct.e[0]),
+                                 vec2_scale(v2.uv_1, b_perspective_correct.e[1])),
+                                 vec2_scale(v3.uv_1, b_perspective_correct.e[2]));
 
-    out.colour = vec3_add(vec3_add(vec3_scale(v1.colour, b.e[0]),
-                                   vec3_scale(v2.colour, b.e[1])),
-                                   vec3_scale(v3.colour, b.e[2]));
+    out.colour = vec3_add(vec3_add(vec3_scale(v1.colour, b_perspective_correct.e[0]),
+                                   vec3_scale(v2.colour, b_perspective_correct.e[1])),
+                                   vec3_scale(v3.colour, b_perspective_correct.e[2]));
 
 
-    out.varyings.world_pos = vec3_add(vec3_add(vec3_scale(v1.varyings.world_pos, b.e[0]),
-                                   vec3_scale(v2.varyings.world_pos, b.e[1])),
-                                   vec3_scale(v3.varyings.world_pos, b.e[2]));
+    out.varyings.world_pos = vec3_add(vec3_add(vec3_scale(v1.varyings.world_pos, b_perspective_correct.e[0]),
+                                   vec3_scale(v2.varyings.world_pos, b_perspective_correct.e[1])),
+                                   vec3_scale(v3.varyings.world_pos, b_perspective_correct.e[2]));
     return out;
-
 }
 
 // TODO: Depth functions
@@ -165,17 +180,18 @@ void rasterize_triangle(const context* ctx, vertex v1, vertex v2, vertex v3) {
             const vec2 v2_2D = vec2_convert_vec4(v2.pos);
             const vec2 v3_2D = vec2_convert_vec4(v3.pos);
 
-            const float e1 = edge_function(v2_2D, v3_2D, p);
-            const float e2 = edge_function(v3_2D, v1_2D, p);
-            const float e3 = edge_function(v1_2D, v2_2D, p);
+            const float e1 = edge_function_2(v2_2D, v3_2D, p);
+            const float e2 = edge_function_2(v3_2D, v1_2D, p);
+            const float e3 = edge_function_2(v1_2D, v2_2D, p);
 
 
             // if all edge functions fall within the positive plane, the point must be in the triangle
             if (e1 >= 0 && e2 >= 0 && e3 >= 0) {
                 // Compute barycentric using ratio between parallelograms formed by main and inner triangles
                 vec3 b = compute_barycentric(v1.pos, e1, v2.pos, e2, v3.pos, e3);
+                vec3 b_raw = compute_barycentric_raw(v1.pos, e1, v2.pos, e2, v3.pos, e3);
 
-                vertex fragment_vert = get_bary_interpolated_vertex(v1, v2, v3, b);
+                vertex fragment_vert = get_bary_interpolated_vertex(v1, v2, v3, b, b_raw);
 
                 // Ensure exact coords, incase of floating point creep
                 fragment_vert.pos.e[0] = (float)x;
@@ -209,6 +225,7 @@ static vertex get_interpolated_vertex(vertex a, vertex b, float t) {
     out.normal = vec3_lerp(a.normal, b.normal, t);
     out.uv_0   = vec2_lerp(a.uv_0, b.uv_0, t);
     out.uv_1   = vec2_lerp(a.uv_1, b.uv_1, t);
+    out.colour = vec3_lerp(a.colour, b.colour, t);
 
     out.varyings.world_pos = vec3_lerp(a.varyings.world_pos, b.varyings.world_pos, t);
 
