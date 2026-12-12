@@ -5,10 +5,10 @@
 
 #include "stdint.h"
 
-#define MAX_CLIPPED_VERTICES 9
+#define MAX_POLYGON_VERTICES 9
 
 typedef struct {
-    vertex data[MAX_CLIPPED_VERTICES];
+    vertex data[MAX_POLYGON_VERTICES];
     uint8_t count;
 } polygon;
 

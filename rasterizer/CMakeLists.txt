@@ -21,6 +21,7 @@ set(PRIVATE_INCLUDE_DIRS
 
 set(EXTERNAL_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/external/stb/stb.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/fast_obj/fast_obj.c
 )
 set(RASTERIZER_SOURCES
 
@@ -40,6 +41,9 @@ set(RASTERIZER_SOURCES
         src/math/mat4.c
         src/math/rasmath.c
         src/math/common_math.c
+        src/mesh.c
+        include/rasterizer/utility.h
+        src/utility.c
 
 )
 

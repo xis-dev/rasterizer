@@ -15,5 +15,12 @@ typedef struct {
     } varyings;
 } vertex;
 
+static void vertex_init(vertex* vert) {
+    vert->pos = (vec4){0.0f, 0.0f, 0.0f, 1.0f};
+    vert->colour = (vec3){1.0f, 1.0f, 1.0f};
+    vert->normal = (vec3){0.0f, 0.0f, 1.0f};
+    vert->uv_0 = (vec2){0.0f, 0.0f};
+    vert->uv_1 = (vec2){0.0f, 0.0f};
+}
 
 #endif

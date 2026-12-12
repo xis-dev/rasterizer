@@ -9,6 +9,8 @@
 
 #include <stdlib.h>
 
+#include "rasterizer/mesh.h"
+
 #define WIDTH 1600
 #define HEIGHT 900
 
@@ -76,6 +78,10 @@ int main(int argc, char* argv[]) {
 
     mat4 projection = mat4_projection(0.1f, 1000.0f, 45.0f, (float)WIDTH/HEIGHT);
 
+    ras_mesh mesh;
+    mesh_init(&mesh);
+    mesh_load(&mesh, "models/penguin/source/penguin.obj");
+
     context ctx;
     context_default_initialize(&ctx);
 
@@ -117,15 +123,16 @@ int main(int argc, char* argv[]) {
 
     material container_mat;
     material_default_initialize(&container_mat);
-    container_mat.specular = 5.0f;
-    container_mat.shininess = 8.0f;
+    container_mat.specular = 1.0f;
+    container_mat.shininess = 16.0f;
 
     ctx.material = container_mat;
 
     context_clear_colour(&ctx, (vec4){0.0f, 0.0f, 0.0f});
     context_clear_depth(&ctx);
 
-    draw_indexed_triangles(&ctx, 36);
+    mesh_draw(&ctx, &mesh);
+    //draw_indexed_triangles(&ctx, 36);
 
     context_output_image_ppm(&ctx, "image.ppm");
 
@@ -133,6 +140,7 @@ int main(int argc, char* argv[]) {
     context_cleanup(&ctx);
     framebuffer_destroy(&basic);
     texture_destroy(&container_tex);
+    mesh_destroy(&mesh);
 
     return 0;
 }

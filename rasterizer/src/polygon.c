@@ -36,7 +36,6 @@ polygon polygon_triangulate(polygon p) {
     const vertex v1 = p.data[0];
 
     for (int v = 2; v < p.count; ++v) {
-
         polygon_add_vertex(&out, v1);
         polygon_add_vertex(&out, p.data[v - 1]);
         polygon_add_vertex(&out, p.data[v]);

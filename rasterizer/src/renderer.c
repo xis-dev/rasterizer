@@ -8,22 +8,17 @@ static float edge_function_2(vec2 a, vec2 b, vec2 c) {
     return (c.e[0] - a.e[0]) * (b.e[1] - a.e[1]) - (c.e[1] - a.e[1]) * (b.e[0] - a.e[0]);
 }
 
-bool cull_vertices(const vertex* v1, const vertex* v2, const vertex* v3) {
-
-    vec4 edge1 = vec4_sub(v1->pos, v3->pos);
-    vec4 edge2 = vec4_sub(v2->pos, v1->pos);
-
+static bool cull_vertices(const vertex* v1, const vertex* v2, const vertex* v3) {
     float edge_func = edge_function_2(vec2_convert_vec4(v1->pos), vec2_convert_vec4(v2->pos), vec2_convert_vec4(v3->pos));
-    // Y is flipped in ndc so edge function sign will flip as well
-    return edge_func >= 0.0f;
+    return edge_func <= 0.0f;
 }
+
 void process_source_triangle(const context *ctx, vertex v1, vertex v2, vertex v3) {
 
     v1 = ctx->shader.vertex_shader(ctx, v1);
     v2 = ctx->shader.vertex_shader(ctx, v2);
     v3 = ctx->shader.vertex_shader(ctx, v3);
 
-    if (cull_vertices(&v1, &v2, &v3)) return;
     polygon clipped = clip_triangle(v1, v2, v3);
 
     // Triangle was fully clipped out or ill-formed
@@ -153,6 +148,8 @@ void rasterize_triangle(const context* ctx, vertex v1, vertex v2, vertex v3) {
     v2.pos = ndc_to_screen(v2.pos, ctx->vp_width, ctx->vp_height);
     v3.pos = ndc_to_screen(v3.pos, ctx->vp_width, ctx->vp_height);
 
+    if (cull_vertices(&v1, &v2, &v3)) return;
+
     int xMin = (int)v1.pos.e[0];
     int yMin = (int)v1.pos.e[1];
     int xMax = (int)v1.pos.e[0];
@@ -196,6 +193,8 @@ void rasterize_triangle(const context* ctx, vertex v1, vertex v2, vertex v3) {
                 // Ensure exact coords, incase of floating point creep
                 fragment_vert.pos.e[0] = (float)x;
                 fragment_vert.pos.e[1] = (float)y;
+
+                if (!depth_test(ctx, x, y, fragment_vert.pos.e[2])) continue;
 
                 colour4 frag_colour = ctx->shader.fragment_shader(ctx, &fragment_vert);
 
