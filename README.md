@@ -1,7 +1,8 @@
+
 # Description
 CPU-based 3D software rasterizer written in C11, implementing a programmable rendering pipeline.
 
-<img width="1600" height="900" alt="img_1" src="https://github.com/user-attachments/assets/e9b8ab0d-6c13-4b63-a7df-4b8211dbef9a" />
+<img width="1600" height="900" alt="img" src="https://github.com/user-attachments/assets/3684a1b8-31a8-4abb-966b-24ca540b8303" />
 
 # Dependencies
 - STB(Texture Loading, Locally-Handled): https://github.com/nothings/stb
