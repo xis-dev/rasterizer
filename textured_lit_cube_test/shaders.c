@@ -39,8 +39,10 @@ colour4 blinn_phong_frag_shader(const context* ctx, vertex* v) {
 
     vec3 ambient = vec3_scale((vec3){0.1f, 0.1f, 0.15f}, ctx->material.ambient);
 
-    vec3 diffuse_color;
-    texture_read_into_colour(ctx->textures[0], v->uv_0.e[0], v->uv_0.e[1], (&diffuse_color));
+    vec3 diffuse_color = vec3_construct(1.0f);
+    if (ctx->textures[TEXTURE_SLOT_1] != NULL) {
+        texture_read_into_colour(ctx->textures[TEXTURE_SLOT_1], v->uv_0.e[0], v->uv_0.e[1], (&diffuse_color));
+    }
 
     vec3 specular_color = diffuse_color;
 

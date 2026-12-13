@@ -6,6 +6,7 @@ CPU-based 3D software rasterizer written in C11, implementing a programmable ren
 
 # Dependencies
 - STB(Texture Loading, Locally-Handled): https://github.com/nothings/stb
+- fastobj (Mesh Loading, Locally-Handled): https://github.com/thisistherk/fast_obj
 
 # Usage
 
@@ -356,10 +357,9 @@ After the fragment shader is run, we can depth test against the current depth va
 - Oberhollenzer, D. (n.d.). AGENTD/SWRAST: A tiny, just-for-fun software rasterizer written in C. GitHub. https://github.com/AgentD/swrast/tree/master
 
 # Future Considerations
-
-- Mesh loading
 - Context flags
 - Multiple format framebuffers
 - Multiple vertex formats
 - Parallelizing rasterization
 - Multiple draw primitives
+- Sampling filters
